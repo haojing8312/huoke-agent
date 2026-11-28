@@ -1,0 +1,43 @@
+{
+  "name": "huoke-agent",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "获客智能体 —— 抖音线索采集与私信触达引擎：本地运行，AI 由本机 codebuddy / codex CLI 提供，不依赖厂商云端。",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node bin/start.mjs",
+    "dev": "node --watch bin/start.mjs",
+    "stop": "node bin/stop.mjs",
+    "doctor": "node bin/doctor.mjs",
+    "test": "node --test",
+    "acceptance": "node bin/acceptance.mjs",
+    "acceptance:live": "node bin/acceptance.mjs --live",
+    "web:install": "npm --prefix web install",
+    "web:build": "npm --prefix web run build",
+    "web:dev": "npm --prefix web run dev",
+    "build": "npm run web:build"
+  },
+  "dependencies": {
+    "electron": "^30.5.1"
+  },
+  "keywords": [
+    "douyin",
+    "leadgen",
+    "automation",
+    "electron",
+    "ai"
+  ],
+  "author": "haojing8312",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/haojing8312/huoke-agent.git"
+  },
+  "homepage": "https://github.com/haojing8312/huoke-agent#readme",
+  "bugs": {
+    "url": "https://github.com/haojing8312/huoke-agent/issues"
+  }
+}

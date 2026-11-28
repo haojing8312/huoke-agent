@@ -1,0 +1,1035 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>获客智能体 · 看板</title>
+<style>
+  :root{
+    --bg:#020617; --surface:#0F172A; --surface-2:#1E293B; --line:#1E293B;
+    --text:#F8FAFC; --muted:#94A3B8; --cta:#22C55E; --warn:#F59E0B; --danger:#EF4444;
+    --radius:14px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg); color:var(--text);
+    font-family:"Plus Jakarta Sans",-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;
+    font-size:15px; line-height:1.6; -webkit-font-smoothing:antialiased;
+  }
+  a{color:var(--cta)}
+  .wrap{max-width:1280px;margin:0 auto;padding:24px 20px 64px}
+
+  header{display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between;margin-bottom:24px}
+  .brand{display:flex;align-items:center;gap:12px}
+  .brand h1{font-size:19px;margin:0;font-weight:600;letter-spacing:.2px}
+  .brand .sub{color:var(--muted);font-size:13px}
+  .logo{width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,#22C55E,#0EA5E9);display:grid;place-items:center;flex:none}
+  .logo svg{width:20px;height:20px;stroke:#04120A}
+
+  .status{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .pill{
+    display:inline-flex;align-items:center;gap:7px;font-size:13px;
+    background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:7px 13px;
+  }
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--muted);flex:none}
+  .dot.ok{background:var(--cta);box-shadow:0 0 10px rgba(34,197,94,.75)}
+  .dot.bad{background:var(--danger)}
+
+  button{
+    font:inherit;font-size:13px;color:var(--text);background:var(--surface-2);
+    border:1px solid var(--line);border-radius:10px;padding:8px 14px;cursor:pointer;
+    transition:background .2s,border-color .2s,transform .15s;
+  }
+  button:hover{background:#273449;border-color:#334155}
+  button:active{transform:translateY(1px)}
+  button:focus-visible, a:focus-visible, input:focus-visible{outline:2px solid var(--cta);outline-offset:2px}
+  button[aria-pressed="true"]{background:rgba(34,197,94,.16);border-color:var(--cta);color:#BBF7D0}
+
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin-bottom:22px}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:18px}
+  .card .label{color:var(--muted);font-size:13px;margin-bottom:8px;display:flex;align-items:center;gap:6px}
+  .card .value{font-size:30px;font-weight:600;line-height:1.15;font-variant-numeric:tabular-nums}
+  .card .value.cta{color:var(--cta)}
+  .card .hint{color:var(--muted);font-size:12px;margin-top:6px}
+
+  .panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;margin-bottom:18px}
+  .panel-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 18px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+  .panel-head h2{font-size:15px;margin:0;font-weight:600}
+  .tabs{display:flex;gap:6px;flex-wrap:wrap}
+  .tabs button{background:transparent;border-color:transparent;padding:6px 12px}
+  .tabs button[aria-selected="true"]{background:var(--surface-2);border-color:var(--line);color:#fff}
+
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th,td{text-align:left;padding:11px 18px;border-bottom:1px solid rgba(30,41,59,.7);vertical-align:top}
+  th{color:var(--muted);font-weight:500;font-size:12.5px;letter-spacing:.3px;text-transform:uppercase}
+  tbody tr{transition:background .18s}
+  tbody tr:hover{background:rgba(30,41,59,.45)}
+  td.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;color:var(--muted)}
+
+  .tag{display:inline-block;font-size:12px;padding:2px 9px;border-radius:999px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+  .tag.high{background:rgba(34,197,94,.14);border-color:rgba(34,197,94,.45);color:#BBF7D0}
+  .tag.medium{background:rgba(245,158,11,.14);border-color:rgba(245,158,11,.45);color:#FDE68A}
+  .tag.low{background:rgba(148,163,184,.12);border-color:rgba(148,163,184,.35)}
+  .tag.none{background:rgba(100,116,139,.12);border-color:rgba(100,116,139,.3)}
+  .tag.sent{background:rgba(34,197,94,.14);border-color:rgba(34,197,94,.45);color:#BBF7D0}
+  .tag.failed{background:rgba(239,68,68,.14);border-color:rgba(239,68,68,.45);color:#FCA5A5}
+  .tag.blocked{background:rgba(239,68,68,.2);border-color:rgba(239,68,68,.6);color:#FCA5A5}
+  .tag.typed,.tag.opened{background:rgba(56,189,248,.14);border-color:rgba(56,189,248,.45);color:#BAE6FD}
+  .tag.skipped{background:rgba(148,163,184,.12);border-color:rgba(148,163,184,.35)}
+
+  .dist{display:flex;height:10px;border-radius:999px;overflow:hidden;background:var(--surface-2);margin:4px 0 10px}
+  .dist span{display:block;height:100%}
+  .legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+  .legend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:6px}
+
+  .empty{padding:38px 18px;text-align:center;color:var(--muted);font-size:14px}
+  .err{margin:0 0 18px;padding:12px 16px;border-radius:10px;background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.45);color:#FCA5A5;font-size:14px;display:none}
+  .err.show{display:block}
+  .foot{color:var(--muted);font-size:12.5px;margin-top:22px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+
+  /* ── 操作面板 ── */
+  .toolbar{
+    background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
+    padding:16px 18px;margin-bottom:18px;display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;
+  }
+  .field{display:flex;flex-direction:column;gap:6px;min-width:120px}
+  .field label{font-size:12.5px;color:var(--muted)}
+  .field input,.field select{
+    font:inherit;font-size:14px;color:var(--text);background:var(--surface-2);
+    border:1px solid var(--line);border-radius:9px;padding:9px 11px;min-width:0;
+  }
+  .field input::placeholder{color:#64748B}
+  .field.wide{flex:1 1 220px}
+  .btn-primary{
+    background:var(--cta);border-color:var(--cta);color:#04120A;font-weight:600;
+  }
+  .btn-primary:hover{background:#16A34A;border-color:#16A34A}
+  .btn-primary:disabled{opacity:.55;cursor:not-allowed}
+  .btn-danger{background:rgba(239,68,68,.18);border-color:rgba(239,68,68,.6);color:#FCA5A5}
+  .btn-danger:hover{background:rgba(239,68,68,.3)}
+  .btn-sm{padding:5px 11px;font-size:12.5px;border-radius:8px}
+
+  /* ── 运行进度 ── */
+  .runbar{display:none;margin-bottom:18px;padding:12px 16px;border-radius:10px;
+    background:rgba(34,197,94,.08);border:1px solid rgba(34,197,94,.35);font-size:13.5px}
+  .runbar.show{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .runbar .spin{width:14px;height:14px;border:2px solid rgba(34,197,94,.3);border-top-color:var(--cta);
+    border-radius:50%;animation:spin 700ms linear infinite;flex:none}
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  /* ── Toast ── */
+  #toasts{position:fixed;right:18px;bottom:18px;display:flex;flex-direction:column;gap:10px;z-index:50;max-width:420px}
+  .toast{
+    background:var(--surface);border:1px solid var(--line);border-left:3px solid var(--muted);
+    border-radius:10px;padding:12px 14px;font-size:13.5px;box-shadow:0 8px 24px rgba(0,0,0,.45);
+    animation:slideIn 200ms ease-out;
+  }
+  .toast.ok{border-left-color:var(--cta)}
+  .toast.bad{border-left-color:var(--danger)}
+  .toast .t-title{font-weight:600;margin-bottom:3px}
+  .toast .t-body{color:var(--muted);white-space:pre-wrap;word-break:break-word}
+  @keyframes slideIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+  /* ── 确认弹窗 ── */
+  .modal-back{position:fixed;inset:0;background:rgba(2,6,23,.78);display:none;
+    align-items:center;justify-content:center;z-index:60;padding:20px}
+  .modal-back.show{display:flex}
+  .modal{background:var(--surface);border:1px solid var(--line);border-radius:14px;
+    width:min(560px,100%);padding:22px;box-shadow:0 24px 64px rgba(0,0,0,.6)}
+  .modal h3{margin:0 0 6px;font-size:16px}
+  .modal .m-sub{color:var(--muted);font-size:13px;margin-bottom:16px}
+  .modal .m-body{font-size:13.5px;line-height:1.7;margin-bottom:16px}
+  .modal .m-body code{background:var(--surface-2);padding:1px 6px;border-radius:5px;font-size:12.5px}
+  .modal .m-actions{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+  .modal .warn{background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.4);
+    border-radius:9px;padding:10px 12px;color:#FCA5A5;font-size:13px;margin-bottom:16px}
+  .modal textarea{
+    width:100%;font:inherit;font-size:13.5px;color:var(--text);background:var(--surface-2);
+    border:1px solid var(--line);border-radius:9px;padding:10px;resize:vertical;min-height:76px;margin-bottom:14px;
+  }
+  .modal .checkbox{display:flex;align-items:center;gap:8px;font-size:13.5px;margin-bottom:16px;cursor:pointer}
+  .modal .checkbox input{width:16px;height:16px;accent-color:var(--danger);cursor:pointer}
+
+  @media (max-width:640px){
+    .wrap{padding:18px 14px 48px}
+    .card .value{font-size:25px}
+    th,td{padding:9px 12px}
+    table{font-size:13px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{transition:none!important;animation:none!important}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <div class="logo" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 17l6-6 4 4 8-8"/><path d="M21 7v6h-6"/>
+        </svg>
+      </div>
+      <div>
+        <h1>获客智能体</h1>
+        <div class="sub">线索采集 · AI 判定 · 私信触达（本地运行）</div>
+      </div>
+    </div>
+    <div class="status">
+      <span class="pill"><i class="dot" id="dotGateway"></i><span id="txtGateway">网关</span></span>
+      <span class="pill" id="pillHost" role="button" tabindex="0" style="cursor:pointer" title="点击打开抖音登录窗口"><i class="dot" id="dotHost"></i><span id="txtHost">抖音宿主</span></span>
+      <button id="btnRefresh" type="button">刷新</button>
+      <button id="btnAuto" type="button" aria-pressed="true">自动刷新 15s</button>
+    </div>
+  </header>
+
+  <div class="err" id="errBox" role="alert"></div>
+
+  <!-- 采集控制台：从这里发起真实采集任务 -->
+  <section class="toolbar" aria-label="采集控制台">
+    <div class="field wide">
+      <label for="kw">关键词</label>
+      <input id="kw" type="text" placeholder="例如：一件代发" value="一件代发" autocomplete="off" />
+    </div>
+    <div class="field" style="max-width:150px">
+      <label for="mvm">视频数（每个词）</label>
+      <div style="display:flex;gap:6px;align-items:center">
+        <input id="mvm" type="number" min="1" max="5000" value="50" style="width:64px" />
+        <span style="color:var(--muted)">-</span>
+        <input id="mvx" type="number" min="1" max="5000" value="60" style="width:64px" />
+      </div>
+    </div>
+    <div class="field" style="max-width:110px">
+      <label for="mc">评论总数</label>
+      <input id="mc" type="number" min="0" max="2000" value="200" />
+    </div>
+    <div class="field" style="max-width:118px">
+      <label for="mage">视频发布时间</label>
+      <select id="mage" data-vfilter>
+        <option value="all" selected>不限</option>
+        <option value="1d">1 天内</option>
+        <option value="7d">7 天内</option>
+        <option value="30d">30 天内</option>
+        <option value="180d">半年内</option>
+      </select>
+    </div>
+    <div class="field" style="min-width:150px">
+      <label for="xkw">排除评论关键词</label>
+      <input id="xkw" type="text" placeholder="逗号分隔，命中即低意向" autocomplete="off" />
+    </div>
+    <div class="field" style="max-width:130px">
+      <label for="mmode">意向匹配</label>
+      <select id="mmode">
+        <option value="ai" selected>AI 判断</option>
+        <option value="keyword">只按关键词</option>
+        <option value="all">全部视为命中</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="src">数据源</label>
+      <select id="src">
+        <option value="electron">真站（需宿主）</option>
+      </select>
+    </div>
+    <button id="btnRunTask" class="btn-primary" type="button">开始采集</button>
+  </section>
+
+  <!-- 高级采集设置：默认值对齐原版（评论时间 3 天 / 每视频 200 条 / 停留 7~10 秒） -->
+  <section class="toolbar" aria-label="高级采集设置" style="margin-top:-8px">
+    <div class="field" style="max-width:150px">
+      <label for="mcp">每视频上限</label>
+      <input id="mcp" type="number" min="0" max="2000" value="200" />
+    </div>
+    <div class="field" style="max-width:130px">
+      <label for="ct" title="超出这个时间范围的评论不进入 AI 判定">评论时间</label>
+      <select id="ct" title="超出这个时间范围的评论不进入 AI 判定；老视频建议选「不限」">
+        <option value="1d">1 天内</option>
+        <option value="3d" selected>3 天内</option>
+        <option value="7d">7 天内</option>
+        <option value="30d">30 天内</option>
+        <option value="all">不限</option>
+      </select>
+    </div>
+    <div class="field" style="max-width:150px">
+      <label for="stmn">视频停留（秒）</label>
+      <div style="display:flex;gap:6px;align-items:center">
+        <input id="stmn" type="number" min="1" max="600" value="7" style="width:64px" />
+        <span style="color:var(--muted)">-</span>
+        <input id="stmx" type="number" min="1" max="600" value="10" style="width:64px" />
+      </div>
+    </div>
+    <div class="field" style="max-width:170px">
+      <label for="ivmn">动作间隔（秒）</label>
+      <div style="display:flex;gap:6px;align-items:center">
+        <input id="ivmn" type="number" min="0" max="86400" value="300" style="width:70px" />
+        <span style="color:var(--muted)">-</span>
+        <input id="ivmx" type="number" min="0" max="86400" value="600" style="width:70px" />
+      </div>
+    </div>
+    <div class="field" style="min-width:260px;flex:1">
+      <label for="biz" title="留空=不限定行业，只按购买/咨询意愿判断">我方业务（留空=不限行业）</label>
+      <input id="biz" type="text" placeholder="例：抖音数字人 / AI 工具服务" autocomplete="off" />
+    </div>
+  </section>
+
+  <div class="runbar" id="runbar" role="status">
+    <span class="spin" aria-hidden="true"></span>
+    <span id="runbarText">运行中…</span>
+    <button type="button" class="btn-sm" id="runbarHide" style="margin-left:auto">收起</button>
+  </div>
+
+  <div id="toasts" aria-live="polite"></div>
+
+  <div class="modal-back" id="modalBack">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <h3 id="modalTitle">确认</h3>
+      <div class="m-sub" id="modalSub"></div>
+      <div id="modalContent"></div>
+      <div class="m-actions">
+        <button type="button" id="modalCancel">取消</button>
+        <button type="button" id="modalOk" class="btn-primary">确认</button>
+      </div>
+    </div>
+  </div>
+
+  <section class="grid" aria-label="总览指标">
+    <div class="card"><div class="label">线索总数</div><div class="value" id="mLeads">–</div><div class="hint">已入库的去重线索</div></div>
+    <div class="card"><div class="label">高意向</div><div class="value cta" id="mHigh">–</div><div class="hint">intent = high</div></div>
+    <div class="card"><div class="label">评论判定</div><div class="value" id="mComments">–</div><div class="hint">AI 已过判定的评论</div></div>
+    <div class="card"><div class="label">采集任务</div><div class="value" id="mTasks">–</div><div class="hint">累计任务数</div></div>
+    <div class="card"><div class="label">已处理视频</div><div class="value" id="mVideos">–</div><div class="hint">去重后的视频</div></div>
+    <div class="card"><div class="label">已触达私信</div><div class="value" id="mSent">–</div><div class="hint">outreach_log 中 status=sent</div></div>
+  </section>
+
+  <section class="panel" aria-label="意向分布">
+    <div class="panel-head"><h2>意向分布</h2><span class="tag" id="distTotal">–</span></div>
+    <div style="padding:16px 18px">
+      <div class="dist" id="distBar" role="img" aria-label="意向分布条形图"></div>
+      <div class="legend" id="distLegend"></div>
+    </div>
+  </section>
+
+  <section class="panel" aria-label="明细">
+    <div class="panel-head">
+      <h2 id="tabTitle">线索</h2>
+      <div class="tabs" role="tablist" aria-label="明细切换">
+        <button role="tab" aria-selected="true" data-tab="leads">线索</button>
+        <button role="tab" aria-selected="false" data-tab="comments">评论判定</button>
+        <button role="tab" aria-selected="false" data-tab="runs">任务运行</button>
+        <button role="tab" aria-selected="false" data-tab="outreach">触达记录</button>
+        <button role="tab" aria-selected="false" data-tab="monitors">监控</button>
+        <button role="tab" aria-selected="false" data-tab="nurture">养号</button>
+      </div>
+    </div>
+    <div id="tableHost"><div class="empty">加载中…</div></div>
+  </section>
+
+  <div class="foot">
+    <span>数据源：本地 SQLite + 本地 AI CLI，无云端依赖</span>
+    <span id="lastUpdated">–</span>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  var state = { tab: "leads", auto: true, timer: null, lastAt: null };
+
+  function $(id){ return document.getElementById(id); }
+  function esc(s){
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){
+      return ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" })[c];
+    });
+  }
+  function setErr(msg){
+    var box = $("errBox");
+    if(!msg){ box.className = "err"; box.textContent = ""; return; }
+    box.className = "err show"; box.textContent = msg;
+  }
+  function setDot(id, ok, text){
+    var d = $(id);
+    d.className = "dot " + (ok ? "ok" : "bad");
+    if(text) $(text).textContent = arguments[3] || $(text).textContent;
+  }
+  async function api(path){
+    var r = await fetch(path, { cache: "no-store" });
+    if(!r.ok) throw new Error(path + " → HTTP " + r.status);
+    return r.json();
+  }
+
+  var INTENT_COLOR = { high:"#22C55E", medium:"#F59E0B", low:"#94A3B8", none:"#475569" };
+  var INTENT_LABEL = { high:"高意向", medium:"中意向", low:"低意向", none:"无关" };
+
+  async function loadOverview(){
+    try{
+      var [health, dash, out] = await Promise.all([
+        fetch("/health", {cache:"no-store"}).then(function(r){return r.ok?r.json():null}).catch(function(){return null}),
+        api("/api/dashboard"),
+        api("/api/outreach").catch(function(){ return {stats:{byStatus:[]}}; })
+      ]);
+
+      // 网关
+      var gwOk = !!health && health.ok;
+      $("dotGateway").className = "dot " + (gwOk ? "ok" : "bad");
+      $("txtGateway").textContent = gwOk ? ("网关 · " + (health.defaultBackend || "?")) : "网关离线";
+
+      // 宿主
+      var hostOk = false;
+      try{
+        var hs = await api("/api/host/status");
+        hostOk = !!(hs && hs.ok && hs.host && hs.host.loggedIn);
+      }catch(e){ hostOk = false; }
+      $("dotHost").className = "dot " + (hostOk ? "ok" : "bad");
+      $("txtHost").textContent = hostOk ? "抖音已登录" : "抖音未登录";
+
+      var d = dash.data || {};
+      $("mLeads").textContent = d.leadTotal ?? "–";
+      $("mHigh").textContent = d.highIntention ?? "–";
+      $("mComments").textContent = d.comments ?? "–";
+      $("mTasks").textContent = d.tasks ?? "–";
+      $("mVideos").textContent = d.videos ?? "–";
+
+      var sent = 0;
+      (out.stats && out.stats.byStatus || []).forEach(function(x){ if(x.status === "sent") sent += x.n; });
+      $("mSent").textContent = sent;
+
+      // 意向分布
+      var by = d.byIntent || [];
+      var total = by.reduce(function(a,b){ return a + b.n; }, 0);
+      $("distTotal").textContent = total + " 条判定";
+      var bar = $("distBar"), leg = $("distLegend");
+      bar.innerHTML = ""; leg.innerHTML = "";
+      if(!total){
+        bar.innerHTML = '<span style="width:100%;background:#1E293B"></span>';
+        leg.innerHTML = '<span>暂无判定数据</span>';
+      }else{
+        by.forEach(function(x){
+          var pct = (x.n / total * 100).toFixed(1);
+          var sp = document.createElement("span");
+          sp.style.width = pct + "%";
+          sp.style.background = INTENT_COLOR[x.intent] || "#64748B";
+          sp.title = (INTENT_LABEL[x.intent] || x.intent) + " " + x.n + " (" + pct + "%)";
+          bar.appendChild(sp);
+          var item = document.createElement("span");
+          item.innerHTML = '<i style="background:' + (INTENT_COLOR[x.intent] || "#64748B") + '"></i>' +
+            esc(INTENT_LABEL[x.intent] || x.intent) + " " + x.n;
+          leg.appendChild(item);
+        });
+      }
+      setErr("");
+    }catch(e){
+      setErr("加载失败：" + e.message);
+    }
+  }
+
+  function ts(v){
+    if(!v) return "–";
+    var n = Number(v);
+    if(!isFinite(n) || n <= 0) return "–";
+    var d = new Date(n);
+    return d.toLocaleString("zh-CN", { hour12:false });
+  }
+
+  var RENDER = {
+    leads: async function(host){
+      var j = await api("/api/leads?limit=100");
+      var rows = j.data || [];
+      state.lastLeads = rows;
+      if(!rows.length){
+        host.innerHTML = '<div class="empty">还没有线索。用上方的「开始采集」跑一次真站任务即可。</div>';
+        return;
+      }
+      var html = '<table><thead><tr><th>意向</th><th>昵称</th><th>评论内容</th><th>关键词</th><th>时间</th><th>操作</th></tr></thead><tbody>';
+      rows.forEach(function(r, i){
+        var noSec = !r.sec_uid;
+        html += '<tr>' +
+          '<td><span class="tag ' + (r.is_high_intention ? "high" : "low") + '">' + (r.is_high_intention ? "高" : "中") + '</span></td>' +
+          '<td>' + esc(r.nickname) + '</td>' +
+          '<td>' + esc(String(r.content || "").slice(0, 70)) + '</td>' +
+          '<td class="mono">' + esc(r.search_keyword || "–") + '</td>' +
+          '<td class="mono">' + esc(ts(r.captured_at)) + '</td>' +
+          '<td style="white-space:nowrap">' +
+            (noSec
+              ? '<span class="tag">无 secUid</span>'
+              : '<button type="button" class="btn-sm" data-act="dm" data-idx="' + i + '">私信</button> ' +
+                '<button type="button" class="btn-sm" data-act="follow" data-idx="' + i + '">关注</button>') +
+          '</td>' +
+        '</tr>';
+      });
+      host.innerHTML = html + "</tbody></table>";
+    },
+
+    comments: async function(host){
+      var j = await api("/api/comments?limit=100");
+      var rows = j.data || [];
+      if(!rows.length){ host.innerHTML = '<div class="empty">还没有评论判定记录。</div>'; return; }
+      var html = '<table><thead><tr><th>判定</th><th>依据</th><th>时间</th></tr></thead><tbody>';
+      rows.forEach(function(r){
+        html += '<tr>' +
+          '<td><span class="tag ' + esc(r.status) + '">' + esc(INTENT_LABEL[r.status] || r.status) + '</span></td>' +
+          '<td>' + esc(String(r.reason || "").slice(0, 90)) + '</td>' +
+          '<td class="mono">' + esc(ts(r.ts)) + '</td>' +
+        '</tr>';
+      });
+      host.innerHTML = html + "</tbody></table>";
+    },
+
+    runs: async function(host){
+      var j = await api("/api/runs");
+      var rows = j.data || [];
+      if(!rows.length){ host.innerHTML = '<div class="empty">本次进程还没有运行过任务。</div>'; return; }
+      var html = '<table><thead><tr><th>状态</th><th>阶段</th><th>来源</th><th>开始</th><th>结果</th></tr></thead><tbody>';
+      rows.forEach(function(r){
+        var s = r.summary || {};
+        var summ = r.status === "failed"
+          ? esc(r.error || "失败")
+          : ("视频 " + (s.videos ?? 0) + " · 评论 " + (s.comments ?? 0) + " · 线索 " + (s.leads ?? 0));
+        html += '<tr>' +
+          '<td><span class="tag ' + (r.status === "failed" ? "failed" : r.status === "done" ? "sent" : "typed") + '">' + esc(r.status) + '</span></td>' +
+          '<td class="mono">' + esc(r.stage || "–") + '</td>' +
+          '<td class="mono">' + esc(r.source || "–") + '</td>' +
+          '<td class="mono">' + esc(ts(r.startedAt)) + '</td>' +
+          '<td>' + summ + '</td>' +
+        '</tr>';
+      });
+      host.innerHTML = html + "</tbody></table>";
+    },
+
+    outreach: async function(host){
+      var j = await api("/api/outreach");
+      var rows = j.recent || [];
+      if(!rows.length){ host.innerHTML = '<div class="empty">还没有触达记录。默认 dry-run：<code>node bin/outreach.mjs open --max=1</code></div>'; return; }
+      var html = '<table><thead><tr><th>渠道</th><th>状态</th><th>昵称</th><th>内容</th><th>时间</th></tr></thead><tbody>';
+      rows.forEach(function(r){
+        var ch = r.channel === "follow" ? "关注" : "私信";
+        html += '<tr>' +
+          '<td><span class="tag">' + esc(ch) + '</span></td>' +
+          '<td><span class="tag ' + esc(r.status) + '">' + esc(r.status) + '</span></td>' +
+          '<td>' + esc(r.nickname) + '</td>' +
+          '<td>' + esc(String(r.text || "").slice(0, 60)) + '</td>' +
+          '<td class="mono">' + esc(ts(r.sent_at)) + '</td>' +
+        '</tr>';
+      });
+      host.innerHTML = html + "</tbody></table>";
+    },
+
+    monitors: async function(host){      var j = await api("/api/monitors");
+      var rows = j.data || [];
+
+      var form = '' +
+        '<div class="toolbar" style="margin:0;border:none;border-bottom:1px solid var(--line);border-radius:0">' +
+          '<div class="field wide"><label for="mkw">关键词</label><input id="mkw" placeholder="例如：一件代发" autocomplete="off"></div>' +
+          '<div class="field wide"><label for="mflt">过滤词（逗号分隔，可空）</label><input id="mflt" placeholder="怎么卖,求带,货源" autocomplete="off"></div>' +
+          '<div class="field" style="max-width:88px"><label for="mmv">视频数</label><input id="mmv" type="number" min="1" max="20" value="3"></div>' +
+          '<div class="field" style="max-width:88px"><label for="mmc">评论数</label><input id="mmc" type="number" min="1" max="100" value="12"></div>' +
+          '<div class="field" style="max-width:88px"><label for="mint">间隔(分)</label><input id="mint" type="number" min="1" max="1440" value="30"></div>' +
+          '<button type="button" class="btn-primary" data-create-monitor>新建监控</button>' +
+        '</div>';
+
+      if(!rows.length){
+        host.innerHTML = form + '<div class="empty">还没有监控任务。填好关键词后点「新建监控」，再到该行点「跑一轮」。</div>';
+        return;
+      }
+
+      var html = form + '<table><thead><tr><th>关键词</th><th>过滤词</th><th>状态</th><th>轮次</th><th>命中用户</th><th>间隔</th><th>操作</th></tr></thead><tbody>';
+      rows.forEach(function(t){
+        var stCls = t.status === "error" ? "failed" : t.status === "running" ? "typed" : t.status === "finished" ? "skipped" : "sent";
+        html += '<tr>' +
+          '<td>' + esc(t.keyword) + '</td>' +
+          '<td class="mono">' + esc(t.filter_keywords || '–') + '</td>' +
+          '<td><span class="tag ' + stCls + '">' + esc(t.status) + '</span></td>' +
+          '<td class="mono">' + (t.round || 0) + '</td>' +
+          '<td class="mono">' + (t.matchedCount || 0) + '</td>' +
+          '<td class="mono">' + Math.round((t.interval_ms || 0) / 60000) + ' min</td>' +
+          '<td><button type="button" class="btn-sm" data-run-monitor="' + esc(t.id) + '">跑一轮</button></td>' +
+        '</tr>';
+      });
+      host.innerHTML = html + "</tbody></table>";
+    },
+
+    nurture: async function(host){
+      var res = await api("/api/nurture");
+      var st = res.stats || {};
+      var recent = res.recent || [];
+
+      var form = '' +
+        '<div class="toolbar" style="margin:0;border:none;border-bottom:1px solid var(--line);border-radius:0">' +
+          '<div class="field wide"><label for="nkw">关键词（必填）</label><input id="nkw" placeholder="例如：女装批发" autocomplete="off"></div>' +
+          '<div class="field" style="max-width:90px"><label for="nv">视频数</label><input id="nv" type="number" min="1" max="10" value="3"></div>' +
+          '<div class="field" style="max-width:92px"><label for="nlp">点赞率 %</label><input id="nlp" type="number" min="0" max="100" value="10"></div>' +
+          '<div class="field" style="max-width:92px"><label for="ncp">收藏率 %</label><input id="ncp" type="number" min="0" max="100" value="10"></div>' +
+          '<div class="field" style="max-width:92px"><label for="nsp">转发率 %</label><input id="nsp" type="number" min="0" max="100" value="10"></div>' +
+          '<label class="checkbox" style="margin:0 6px 0 0"><input type="checkbox" id="nlive"> 真实互动</label>' +
+          '<button type="button" class="btn-primary" data-run-nurture>开始养号</button>' +
+          '<span style="color:var(--muted);font-size:12.5px;margin-left:auto">累计 ' + (st.total||0) + ' 条动作 · 赞 ' + (st.liked||0) + ' / 藏 ' + (st.collected||0) + ' / 转 ' + (st.shared||0) + '</span>' +
+        '</div>';
+
+      if(!recent.length){
+        host.innerHTML = form + '<div class="empty">还没有养号记录。默认 dry-run：只浏览、不点赞。</div>';
+        return;
+      }
+
+      var html = form + '<table><thead><tr><th>动作</th><th>作者</th><th>视频</th><th>时间</th></tr></thead><tbody>';
+      recent.forEach(function(r){
+        var raw = {};
+        try { raw = JSON.parse(r.raw_data || "{}"); } catch(e){}
+        var act = raw.action || "–";
+        var label = {
+          view:"浏览", liked:"已点赞", collected:"已收藏", shared:"已转发",
+          "would-like":"会点赞", "would-collect":"会收藏", "would-share":"会转发",
+          "already-liked":"已赞过", "already-collected":"已收藏过",
+          "like-failed":"点赞失败", "collect-failed":"收藏失败", "share-failed":"转发失败"
+        }[act] || act;
+        var cls = /^(liked|collected|shared)$/.test(act) ? "sent"
+                : /^would-/.test(act) ? "medium"
+                : /-failed$/.test(act) ? "failed"
+                : /^already-/.test(act) ? "skipped"
+                : "low";
+        html += '<tr>' +
+          '<td><span class="tag ' + cls + '">' + esc(label) + '</span></td>' +
+          '<td>' + esc(r.nickname || raw.author || "–") + '</td>' +
+          '<td class="mono">' + esc(String(raw.title || raw.videoId || "").slice(0, 40)) + '</td>' +
+          '<td class="mono">' + esc(ts(r.ts)) + '</td>' +
+        '</tr>';
+      });
+      host.innerHTML = html + "</tbody></table>";
+    }
+  };
+
+  var TITLES = { leads:"线索", comments:"评论判定", runs:"任务运行", outreach:"触达记录", monitors:"监控任务", nurture:"养号" };
+
+  async function loadTab(){
+    var host = $("tableHost");
+    $("tabTitle").textContent = TITLES[state.tab];
+    host.innerHTML = '<div class="empty">加载中…</div>';
+    try{
+      await RENDER[state.tab](host);
+    }catch(e){
+      host.innerHTML = '<div class="empty">加载失败：' + esc(e.message) + '</div>';
+    }
+  }
+
+  async function refreshAll(){
+    await loadOverview();
+    await loadTab();
+    state.lastAt = new Date();
+    $("lastUpdated").textContent = "最后更新 " + state.lastAt.toLocaleTimeString("zh-CN", { hour12:false });
+  }
+
+  function setAuto(on){
+    state.auto = on;
+    $("btnAuto").setAttribute("aria-pressed", String(on));
+    $("btnAuto").textContent = on ? "自动刷新 15s" : "已暂停自动刷新";
+    if(state.timer){ clearInterval(state.timer); state.timer = null; }
+    if(on){ state.timer = setInterval(refreshAll, 15000); }
+  }
+
+  document.querySelectorAll('.tabs button').forEach(function(btn){
+    btn.addEventListener("click", function(){
+      document.querySelectorAll('.tabs button').forEach(function(b){ b.setAttribute("aria-selected", "false"); });
+      btn.setAttribute("aria-selected", "true");
+      state.tab = btn.dataset.tab;
+      loadTab();
+    });
+  });
+
+  $("btnRefresh").addEventListener("click", refreshAll);
+  // 每次自动刷新顺带同步一次运行条
+  setInterval(function(){ syncRunbar(); }, 15000);
+  $("btnAuto").addEventListener("click", function(){ setAuto(!state.auto); });
+
+  // 点「抖音宿主」那一格 = 打开抖音登录窗口（自动化窗口平时是隐藏的）
+  async function openHostLogin(){
+    try{
+      var r = await fetch("/api/host/login", { method: "POST", headers: { "content-type": "application/json" }, body: "{}" });
+      var j = await r.json();
+      toast("已打开抖音登录窗口", j.message || "请在弹出的窗口里扫码登录", r.ok ? "ok" : "bad");
+    }catch(err){
+      toast("打开登录窗口失败", err.message, "bad");
+    }
+  }
+  syncRunbar();
+  $("pillHost").addEventListener("click", openHostLogin);
+  $("pillHost").addEventListener("keydown", function(e){ if(e.key === "Enter" || e.key === " "){ e.preventDefault(); openHostLogin(); } });
+
+  // 表格内所有按钮统一走事件委托（表格每次重绘都会换掉 DOM）
+  $("tableHost").addEventListener("click", async function(e){
+    // 1) 线索行的「私信 / 关注」
+    var actBtn = e.target.closest("button[data-act]");
+    if(actBtn){
+      var idx = Number(actBtn.dataset.idx);
+      var lead = (state.lastLeads || [])[idx];
+      if(!lead) return;
+      actBtn.disabled = true;
+      try{
+        await leadAction(actBtn.dataset.act, lead);
+      }finally{
+        actBtn.disabled = false;
+      }
+      return;
+    }
+
+    // 2) 监控：新建
+    var createBtn = e.target.closest("button[data-create-monitor]");
+    if(createBtn){
+      var kwEl = $("mkw"), fltEl = $("mflt");
+      var kw = (kwEl && kwEl.value || "").trim();
+      if(!kw){ toast("关键词为空", "请填写要监控的关键词", "bad"); if(kwEl) kwEl.focus(); return; }
+      var filters = (fltEl && fltEl.value || "").split(/[,，]/).map(function(s){ return s.trim(); }).filter(Boolean);
+      createBtn.disabled = true;
+      createBtn.textContent = "创建中…";
+      try{
+        var cr = await fetch("/api/monitors", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            keyword: kw,
+            filterKeywords: filters,
+            maxVideos: Number(($("mmv")||{}).value) || 3,
+            maxComments: Number(($("mmc")||{}).value) || 12,
+            intervalMs: (Number(($("mint")||{}).value) || 30) * 60000
+          })
+        });
+        var cj = await cr.json();
+        if(!cr.ok) throw new Error((cj.error && cj.error.message) || ("HTTP " + cr.status));
+        toast("监控已创建", "关键词「" + kw + "」" + (filters.length ? ("\n过滤词：" + filters.join("/")) : "") + "\n点该行的「跑一轮」开始第一轮");
+        loadTab();
+        loadOverview();
+      }catch(err){
+        toast("创建失败", err.message, "bad");
+        createBtn.disabled = false;
+        createBtn.textContent = "新建监控";
+      }
+      return;
+    }
+
+    // 3) 养号
+    var nurtureBtn = e.target.closest("button[data-run-nurture]");
+    if(nurtureBtn){
+      var nkw = (($("nkw")||{}).value || "").trim();
+      var nv = Number(($("nv")||{}).value) || 3;
+      var nlp = Number(($("nlp")||{}).value); if(isNaN(nlp)) nlp = 10;
+      var ncp = Number(($("ncp")||{}).value); if(isNaN(ncp)) ncp = 10;
+      var nsp = Number(($("nsp")||{}).value); if(isNaN(nsp)) nsp = 10;
+      var live = !!($("nlive") && $("nlive").checked);
+
+      if(live){
+        var ok = await openModal({
+          title: "真实互动确认",
+          sub: "点赞/收藏/转发都是对真实创作者的动作，不可撤回",
+          html: '<div class="m-body">将对最多 <b>' + nv + '</b> 个视频，按 ' +
+                '赞 <b>' + nlp + '%</b> / 藏 <b>' + ncp + '%</b> / 转 <b>' + nsp + '%</b> 独立掷骰。</div>' +
+                '<div class="warn">这是真实操作。取消则改为 dry-run（只看不做）。</div>' +
+                '<label class="checkbox"><input type="checkbox" data-required> 我确认要真实互动</label>',
+          okText: "执行",
+          danger: true
+        });
+        if(!ok || !ok.confirmed) return;
+      }
+
+      nurtureBtn.disabled = true;
+      nurtureBtn.textContent = "养号中…";
+      toast("养号开始", (live ? "真实互动" : "dry-run 只看不做") + " · 视频 " + nv +
+            " · 赞" + nlp + "%/藏" + ncp + "%/转" + nsp + "%");
+      try{
+        var nr = await fetch("/api/nurture", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            keyword: nkw, videos: nv,
+            likePercent: nlp, collectPercent: ncp, sharePercent: nsp,
+            dryRun: !live, confirm: live
+          })
+        });
+        var nj = await nr.json();
+        if(!nr.ok) throw new Error(nj.message || ("HTTP " + nr.status));
+        var detail = "mode=" + nj.mode + " · 浏览 " + (nj.viewed||0) +
+                     " · 赞 " + (nj.liked||0) + " · 藏 " + (nj.collected||0) + " · 转 " + (nj.shared||0);
+        if(nj.wouldLike || nj.wouldCollect || nj.wouldShare){
+          detail += "\n会做: 赞 " + (nj.wouldLike||0) + " / 藏 " + (nj.wouldCollect||0) + " / 转 " + (nj.wouldShare||0);
+        }
+        if(nj.skippedRepeat) detail += "\n跳过已做过的动作 " + nj.skippedRepeat + " 条";
+        toast("养号完成", detail, nj.ok ? "ok" : "bad");
+        loadTab();
+        loadOverview();
+      }catch(err){
+        toast("养号失败", err.message, "bad");
+      }finally{
+        nurtureBtn.disabled = false;
+        nurtureBtn.textContent = "开始养号";
+      }
+      return;
+    }
+
+    // 4) 监控页签的「跑一轮」
+    var runBtn = e.target.closest("button[data-run-monitor]");
+    if(runBtn){
+      var original = runBtn.textContent;
+      runBtn.disabled = true;
+      runBtn.textContent = "入队中…";
+      try{
+        var r = await fetch("/api/monitors/run", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ id: runBtn.dataset.runMonitor, source: "electron" })
+        });
+        if(!r.ok) throw new Error("HTTP " + r.status);
+        runBtn.textContent = "已入队";
+        setTimeout(function(){ loadTab(); }, 2000);
+      }catch(err){
+        runBtn.textContent = "失败";
+        runBtn.disabled = false;
+        toast("启动监控失败", err.message, "bad");
+        setTimeout(function(){ runBtn.textContent = original; }, 2500);
+      }
+    }
+  });
+
+  // 支持 #monitors / #leads 之类的深链，便于直接定位与截图
+  var initialTab = (location.hash || "").replace(/^#/, "");
+  if(TITLES[initialTab]){
+    state.tab = initialTab;
+    document.querySelectorAll('.tabs button').forEach(function(b){
+      b.setAttribute("aria-selected", String(b.dataset.tab === initialTab));
+    });
+  }
+
+  // ─────────── 交互：Toast / Modal / 任务 / 线索操作 ───────────
+
+  function toast(title, body, kind){
+    var box = $("toasts");
+    var el = document.createElement("div");
+    el.className = "toast " + (kind || "");
+    el.innerHTML = '<div class="t-title">' + esc(title) + '</div>' +
+      (body ? '<div class="t-body">' + esc(body) + '</div>' : '');
+    box.appendChild(el);
+    setTimeout(function(){ if(el.parentNode) el.remove(); }, 9000);
+  }
+
+  var modalResolve = null;
+  function openModal(opts){
+    return new Promise(function(resolve){
+      modalResolve = resolve;
+      $("modalTitle").textContent = opts.title || "确认";
+      $("modalSub").textContent = opts.sub || "";
+      $("modalContent").innerHTML = opts.html || "";
+      var ok = $("modalOk");
+      ok.textContent = opts.okText || "确认";
+      ok.className = opts.danger ? "btn-danger" : "btn-primary";
+      $("modalBack").classList.add("show");
+      var f = $("modalContent").querySelector("textarea, input");
+      if(f) f.focus();
+    });
+  }
+  function closeModal(val){
+    $("modalBack").classList.remove("show");
+    var r = modalResolve;
+    modalResolve = null;
+    if(r) r(val);
+  }
+  $("modalCancel").addEventListener("click", function(){ closeModal(null); });
+  $("modalBack").addEventListener("click", function(e){ if(e.target === $("modalBack")) closeModal(null); });
+  $("modalOk").addEventListener("click", function(){
+    var need = $("modalContent").querySelector('input[type="checkbox"][data-required]');
+    if(need && !need.checked){ need.focus(); return; }
+    var ta = $("modalContent").querySelector("textarea");
+    closeModal({ text: ta ? ta.value : undefined, confirmed: need ? need.checked : false });
+  });
+  document.addEventListener("keydown", function(e){
+    if(e.key === "Escape" && $("modalBack").classList.contains("show")) closeModal(null);
+  });
+
+  function setRunbar(text){
+    var bar = $("runbar");
+    if(!text){ bar.classList.remove("show"); return; }
+    $("runbarText").textContent = text;
+    bar.classList.add("show");
+  }
+  $("runbarHide").addEventListener("click", function(){ setRunbar(null); });
+
+  async function startTask(){
+    var kw = $("kw").value.trim();
+    if(!kw){ toast("关键词为空", "请先填写要搜索的关键词", "bad"); $("kw").focus(); return; }
+    var btn = $("btnRunTask");
+    btn.disabled = true;
+    btn.textContent = "提交中…";
+    try{
+      var r = await fetch("/api/tasks", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          keyword: kw,
+          source: $("src").value,
+          maxVideos: 0, // 0 = 用配置里的区间随机
+          maxComments: Number(($("mc") || {}).value) || 200,
+          excludedKeywords: (($("xkw") || {}).value || "").trim(),
+          matchMode: (($("mmode") || {}).value) || "ai",
+          taskConfig: {
+            videoMin: Number(($("mvm") || {}).value) || 50,
+            videoMax: Number(($("mvx") || {}).value) || 60,
+            maxCommentsPerVideo: Number(($("mcp") || {}).value) || 0,
+            commentTimeFilter: (($("ct") || {}).value) || "3d",
+            searchVideoTimeFilter: (($("mage") || {}).value) || "all",
+            stayMin: Number(($("stmn") || {}).value) || 7,
+            stayMax: Number(($("stmx") || {}).value) || 10,
+            intervalMin: Number(($("ivmn") || {}).value) || 300,
+            intervalMax: Number(($("ivmx") || {}).value) || 600,
+            business: (($("biz") || {}).value || "").trim()
+          }
+        })
+      });
+      var j = await r.json();
+      if(!r.ok) throw new Error((j.error && j.error.message) || ("HTTP " + r.status));
+      toast("任务已提交", "关键词「" + kw + "」\n采集需要 1~4 分钟，进度见下方提示条");
+      pollRun(j.runId, kw);
+    }catch(err){
+      toast("提交失败", err.message, "bad");
+      btn.disabled = false;
+      btn.textContent = "开始采集";
+    }
+  }
+
+  // 把运行状态翻译成人看得懂的进度
+  async function describeProgress(st){
+    var p = st.progress || {};
+    if(p.phase === "judging"){
+      var line = "AI 判定 " + (p.judged||0) + " / " + (p.total||0);
+      if(p.leads) line += " · 已出线索 " + p.leads;
+      return line;
+    }
+    if(st.stage === "collect"){
+      try{
+        var hp = await api("/api/host/progress");
+        if(hp && hp.ok){
+          var extra = "";
+          if(hp.videosTotal) extra += "视频 " + (hp.videosDone||0) + "/" + hp.videosTotal;
+          if(hp.comments) extra += (extra ? " · " : "") + "评论 " + hp.comments + " 条";
+          return "正在采集" + (extra ? " · " + extra : "") + "（单视频停留 7~10 秒，较慢属正常）";
+        }
+      }catch(e){}
+      return "正在采集视频与评论…";
+    }
+    if(st.stage === "collected") return "采集完成，准备判定…";
+    return (st.status || "") + (st.stage ? " · " + st.stage : "");
+  }
+
+  // 无论任务是谁启动的（页面、命令行、API），刷新时都显示运行中的进度
+  async function syncRunbar(){
+    try{
+      var j = await api("/api/runs");
+      var list = j.data || j.runs || [];
+      var running = null;
+      for(var i=0;i<list.length;i++){ if(list[i].status === "running"){ running = list[i]; break; } }
+      if(running){
+        setRunbar("采集「" + (running.keyword || "") + "」 · " + (await describeProgress(running)));
+      }
+    }catch(e){ /* 忽略 */ }
+  }
+
+  async function pollRun(runId, kw){
+    var t0 = Date.now();
+    var btn = $("btnRunTask");
+    while(Date.now() - t0 < 900000){
+      await new Promise(function(r){ setTimeout(r, 3000); });
+      try{
+        var st = await api("/api/runs?id=" + encodeURIComponent(runId));
+        setRunbar("采集「" + kw + "」 · " + (await describeProgress(st)));
+        if(st.status === "done" || st.status === "failed"){
+          setRunbar(null);
+          var s = st.summary || {};
+          if(st.status === "failed"){
+            toast("采集失败", st.error || "未知错误", "bad");
+          }else{
+            // 把「采集 → 时间窗过滤 → 判定 → 线索」的漏斗讲清楚，
+            // 否则评论时间窗过滤掉大部分会让人以为任务坏了
+            var line = "视频 " + (s.videos||0) + " · 采集评论 " + (s.comments||0) + " 条";
+            if(s.commentsTimeDropped){
+              line += "\n时间窗（" + (s.commentMaxAgeDays||0) + " 天内）过滤掉 " + s.commentsTimeDropped + " 条 → 剩 " + (s.commentsKept||0) + " 条";
+            }
+            line += "\n判定 " + (s.judged||0) + " · 新线索 " + (s.leads||0) + "（高意向 " + (s.highIntention||0) + "）";
+            if(s.errors && s.errors.length) line += "\n失败 " + s.errors.length + " 条";
+            toast("采集完成", line);
+          }
+          btn.disabled = false;
+          btn.textContent = "开始采集";
+          refreshAll();
+          return;
+        }
+      }catch(e){ /* 继续轮询 */ }
+    }
+    setRunbar(null);
+    btn.disabled = false;
+    btn.textContent = "开始采集";
+    toast("采集超时", "15 分钟内未完成，请到「任务运行」页签查看", "bad");
+  }
+  $("btnRunTask").addEventListener("click", startTask);
+
+  /** 对单条线索执行私信/关注。默认 dry-run，勾选确认后才真实执行。 */
+  async function leadAction(kind, lead){
+    var isDm = kind === "dm";
+    var html = "";
+    if(isDm){
+      html += '<div class="m-body">会打开与该用户的会话并输入以下内容：</div>';
+      html += '<textarea id="dmText">你好，看到你在评论里问到' + esc(lead.search_keyword || "这个问题") +
+              '，我们这边有现成的方案，方便聊两句吗？</textarea>';
+      html += '<div class="warn">不勾选 = dry-run：只打开会话并输入，<b>不点发送</b>。勾选后才会真正发出。</div>';
+    }else{
+      html += '<div class="m-body">会打开该用户主页并点击「关注」。</div>';
+      html += '<div class="warn">不勾选 = dry-run：只探测关注状态，<b>不点击</b>。勾选后才会真正关注。</div>';
+    }
+    html += '<label class="checkbox"><input type="checkbox" data-required> 我确认这是对真实用户的不可撤回操作</label>';
+
+    var res = await openModal({
+      title: (isDm ? "发私信给「" : "关注「") + (lead.nickname || lead.sec_uid.slice(0,10)) + "」",
+      sub: "secUid: " + String(lead.sec_uid).slice(0, 30) + "…",
+      html: html,
+      okText: "执行",
+      danger: true
+    });
+    if(!res) return;
+
+    var live = res.confirmed === true;
+    var body = { secUid: lead.sec_uid, dryRun: !live, confirm: live, maxCount: 1 };
+    if(isDm){
+      body.stage = live ? "send" : "type";
+      if(res.text) body.textTemplate = res.text;
+    }else{
+      body.stage = live ? "click" : "open";
+    }
+
+    toast((isDm ? "私信" : "关注") + "执行中", (live ? "真实执行" : "dry-run") + " · " + (lead.nickname || ""));
+    try{
+      var r = await fetch(isDm ? "/api/outreach" : "/api/follow", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(body)
+      });
+      var j = await r.json();
+      if(!r.ok) throw new Error((j.error && j.error.message) || ("HTTP " + r.status));
+      var s = j.summary || {};
+      var detail = "mode=" + s.mode + " · stage=" + s.stage;
+      if(isDm){
+        detail += "\nsent=" + (s.sent||0) + " typed=" + (s.typed||0) + " opened=" + (s.opened||0) + " failed=" + (s.failed||0);
+      }else{
+        detail += "\nfollowed=" + (s.followed||0) + " already=" + (s.alreadyFollowing||0) +
+                  " canFollow=" + (s.canFollow||0) + " failed=" + (s.failed||0);
+      }
+      if(s.blocked) detail += "\n⚠ " + (s.stoppedReason || "风控熔断");
+      var first = (s.results && s.results[0]) || {};
+      if(first.reason) detail += "\n" + first.reason;
+      toast((isDm ? "私信" : "关注") + (s.failed || s.blocked ? "未完成" : "完成"), detail,
+            (s.failed || s.blocked) ? "bad" : "ok");
+      refreshAll();
+    }catch(err){
+      toast("执行失败", err.message, "bad");
+    }
+  }
+
+  setAuto(true);
+  refreshAll();
+})();
+</script>
+</body>
+</html>

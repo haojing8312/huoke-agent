@@ -1,0 +1,40 @@
+# 依赖
+node_modules/
+web/node_modules/
+
+# 运行数据（数据库、浏览器配置、cookie、日志、备份）——绝不入库
+.data/
+.electron-data/
+*.db
+*.db-wal
+*.db-shm
+
+# 前端构建产物（npm run build 生成）
+web/dist/
+web/.tmp/
+
+# 日志
+*.log
+.data/*.log
+
+# 本机配置
+.env
+.env.local
+
+# 编辑器 / 系统
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# 临时脚本
+._*
+
+# 测试临时产物与缓存（测试库、模拟 AI 日志、验收输出）
+.tmp/
+
+# 界面截图可能包含真实用户昵称/评论/话术，默认不入库
+docs/*.png
+docs/*.jpg
+docs/*.jpeg

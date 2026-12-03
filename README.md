@@ -969,6 +969,8 @@ node bin/probe.mjs intent --backend codex   # 换后端
 
 本项目采用 [PolyForm Noncommercial License 1.0.0](./LICENSE)（SPDX：`PolyForm-Noncommercial-1.0.0`）。
 
+版权所有 © 2026 haojing8312。
+
 **允许免费使用**：个人学习、研究、实验、爱好项目；以及慈善机构、教育机构、公共研究机构、公共安全与卫生机构、环保组织、政府机构的使用。
 
 **不允许商业使用**：包括但不限于集成进商业产品或服务、用于企业内部业务、对第三方提供付费或免费但有商业目的的服务、部署到生产环境。
